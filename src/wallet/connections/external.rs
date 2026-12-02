@@ -151,14 +151,36 @@ fn check_ext_conn(conn: &ExternalConnection, ui_ctx: &egui::Context) {
 							r#"{"id":1,"jsonrpc":"2.0","method":"get_version","params":{} }"#,
 						))
 						.unwrap();
+
+					// Check if connection url matches after ping.
+					let conn_url_exists = || {
+						if let Some(c) = ConnectionsConfig::ext_conn(conn.id) {
+							if c.url != conn.url {
+								return false;
+							}
+						} else {
+							return false;
+						}
+						true
+					};
+
 					// Send request.
 					match HttpClient::send(req).await {
 						Ok(res) => {
-							let status = res.status().as_u16();
-							// Available on 200 HTTP status code.
-							ConnectionsConfig::update_ext_conn_status(conn.id, Some(status == 200));
+							if conn_url_exists() {
+								let status = res.status().as_u16();
+								// Available on 200 HTTP status code.
+								ConnectionsConfig::update_ext_conn_status(
+									conn.id,
+									Some(status == 200),
+								);
+							}
 						}
-						Err(_) => ConnectionsConfig::update_ext_conn_status(conn.id, Some(false)),
+						Err(_) => {
+							if conn_url_exists() {
+								ConnectionsConfig::update_ext_conn_status(conn.id, Some(false))
+							}
+						}
 					}
 				} else {
 					ConnectionsConfig::update_ext_conn_status(conn.id, Some(false));
