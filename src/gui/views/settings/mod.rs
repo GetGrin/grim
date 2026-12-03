@@ -23,3 +23,6 @@ pub use network::*;
 
 mod tor;
 pub use tor::*;
+
+mod log;
+pub use log::*;

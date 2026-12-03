@@ -314,6 +314,8 @@ modal_exit:
 app_settings:
   proxy: 代理
   proxy_desc: 是否为应用的网络请求使用代理。
+  logging: 伐木
+  debug: 调试
 keyboard:
   1: 1
   2: 2

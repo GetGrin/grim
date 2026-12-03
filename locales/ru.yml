@@ -314,6 +314,8 @@ modal_exit:
 app_settings:
   proxy: Прокси
   proxy_desc: Стоит ли использовать прокси для сетевых запросов из приложения.
+  logging: Логирование
+  debug: Отладка
 keyboard:
   1: 1
   2: 2

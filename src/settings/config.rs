@@ -83,6 +83,9 @@ pub struct AppConfig {
 	check_updates: Option<bool>,
 	/// Application update information.
 	app_update: Option<AppUpdate>,
+
+	/// Flag use debug logging.
+	debug_logging: Option<bool>,
 }
 
 impl Default for AppConfig {
@@ -106,6 +109,7 @@ impl Default for AppConfig {
 			socks_proxy_url: None,
 			check_updates: Some(true),
 			app_update: None,
+			debug_logging: Some(true),
 		}
 	}
 }
@@ -398,6 +402,20 @@ impl AppConfig {
 				}
 			}
 		}
+		w_config.save();
+	}
+
+	/// Check if debug logging is enabled.
+	pub fn debug_logging() -> bool {
+		let r_config = Settings::app_config_to_read();
+		r_config.debug_logging.unwrap_or(true)
+	}
+
+	/// Enable debug logging.
+	pub fn toggle_debug_logging() {
+		let use_debug = Self::debug_logging();
+		let mut w_config = Settings::app_config_to_update();
+		w_config.debug_logging = Some(!use_debug);
 		w_config.save();
 	}
 }

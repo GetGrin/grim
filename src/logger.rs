@@ -28,7 +28,7 @@ use log4rs::filter::{Filter, Response};
 use std::fs::File;
 use std::{panic, thread};
 
-use crate::Settings;
+use crate::{AppConfig, Settings};
 
 const LOGGING_PATTERN: &str = "{d(%Y%m%d %H:%M:%S%.3f)} {h({l})} {M} - {m}{n}";
 
@@ -68,7 +68,12 @@ pub fn init_logger() {
 
 	let mut root = Root::builder();
 
-	let level_filter = Box::new(ThresholdFilter::new(LevelFilter::Debug));
+	let level = if AppConfig::debug_logging() {
+		LevelFilter::Debug
+	} else {
+		LevelFilter::Info
+	};
+	let level_filter = Box::new(ThresholdFilter::new(level));
 
 	let mut app = vec![];
 	app.push(
@@ -80,34 +85,39 @@ pub fn init_logger() {
 	root = root.appender("stdout");
 
 	// Setup file logging.
-	let file: Box<dyn Append> = {
+	let file: Option<Box<dyn Append>> = {
 		let path = Settings::log_path();
-		let roller = FixedWindowRoller::builder()
-			.build(&format!("{}.{{}}.gz", path), ROTATE_LOG_FILES)
-			.unwrap();
-		let trigger = SizeTrigger::new(MAX_FILE_SIZE);
-		let policy = CompoundPolicy::new(Box::new(trigger), Box::new(roller));
-		Box::new(
-			RollingFileAppender::builder()
+		if let Ok(roller) =
+			FixedWindowRoller::builder().build(&format!("{}.{{}}.gz", path), ROTATE_LOG_FILES)
+		{
+			let trigger = SizeTrigger::new(MAX_FILE_SIZE);
+			let policy = CompoundPolicy::new(Box::new(trigger), Box::new(roller));
+			if let Ok(file) = RollingFileAppender::builder()
 				.append(true)
 				.encoder(Box::new(PatternEncoder::new(&LOGGING_PATTERN)))
 				.build(path, Box::new(policy))
-				.expect("Failed to create logfile"),
-		)
+			{
+				Some(Box::new(file))
+			} else {
+				None
+			}
+		} else {
+			None
+		}
 	};
-	app.push(
-		Appender::builder()
-			.filter(level_filter)
-			.filter(Box::new(AppFilter))
-			.build("file", file),
-	);
-	root = root.appender("file");
+	if let Some(file) = file {
+		app.push(
+			Appender::builder()
+				.filter(level_filter)
+				.filter(Box::new(AppFilter))
+				.build("file", file),
+		);
+		root = root.appender("file");
+	}
 
-	let config = Config::builder()
-		.appenders(app)
-		.build(root.build(LevelFilter::Debug))
-		.unwrap();
-	let _ = log4rs::init_config(config).unwrap();
+	if let Ok(config) = Config::builder().appenders(app).build(root.build(level)) {
+		let _ = log4rs::init_config(config);
+	}
 
 	log::info!("{}", build_info());
 

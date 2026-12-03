@@ -14,10 +14,12 @@
 
 use crate::AppConfig;
 use crate::gui::Colors;
-use crate::gui::icons::GLOBE_SIMPLE;
+use crate::gui::icons::{FILE_CODE, GLOBE_SIMPLE};
 use crate::gui::platform::PlatformCallbacks;
 use crate::gui::views::View;
-use crate::gui::views::settings::{InterfaceSettingsContent, NetworkSettingsContent};
+use crate::gui::views::settings::{
+	InterfaceSettingsContent, LoggingSettingsContent, NetworkSettingsContent,
+};
 use crate::gui::views::types::ContentContainer;
 
 /// Application settings content.
@@ -27,6 +29,8 @@ pub struct SettingsContent {
 	/// Network communication settings.
 	network_settings: NetworkSettingsContent,
 	// tor_settings: TorSettingsContent,
+	/// Logging settings.
+	logging_settings: LoggingSettingsContent,
 }
 
 impl Default for SettingsContent {
@@ -35,6 +39,7 @@ impl Default for SettingsContent {
 			interface_settings: InterfaceSettingsContent::default(),
 			network_settings: NetworkSettingsContent::default(),
 			//tor_settings: TorSettingsContent::default(),
+			logging_settings: LoggingSettingsContent::default(),
 		}
 	}
 }
@@ -79,5 +84,16 @@ impl SettingsContent {
 		//     self.tor_settings.ui(ui, cb);
 		//     ui.add_space(8.0);
 		// }
+
+		View::horizontal_line(ui, Colors::stroke());
+		ui.add_space(6.0);
+
+		View::sub_title(ui, format!("{} {}", FILE_CODE, t!("app_settings.logging")));
+		View::horizontal_line(ui, Colors::stroke());
+		ui.add_space(6.0);
+
+		// Show logging settings.
+		self.logging_settings.ui(ui, cb);
+		ui.add_space(24.0);
 	}
 }
