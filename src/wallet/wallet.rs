@@ -51,7 +51,7 @@ use grin_wallet_libwallet::{
 	TxLogEntryType, WalletBackend, WalletInitStatus, WalletInst, WalletLCProvider, address,
 };
 use itertools::Itertools;
-use log::{debug, error};
+use log::error;
 use num_bigint::BigInt;
 use parking_lot::RwLock;
 use std::fs::File;
@@ -119,6 +119,9 @@ pub struct Wallet {
 	/// Running wallet foreign API server and port.
 	foreign_api_server: Arc<RwLock<Option<(ApiServer, u16)>>>,
 
+	/// Flag to check if wallet files are moving.
+	tor_starting: Arc<AtomicBool>,
+
 	/// Flag to check if wallet repairing and restoring missing outputs is needed.
 	repair_needed: Arc<AtomicBool>,
 	/// Wallet repair progress in percents.
@@ -180,6 +183,7 @@ impl Wallet {
 			closing: Arc::new(AtomicBool::new(false)),
 			deleted: Arc::new(AtomicBool::new(false)),
 			foreign_api_server: Arc::new(RwLock::new(None)),
+			tor_starting: Arc::new(AtomicBool::new(false)),
 			repair_needed: Arc::new(AtomicBool::new(false)),
 			repair_progress: Arc::new(AtomicU8::new(0)),
 			files_moving: Arc::new(AtomicBool::new(false)),
@@ -1023,7 +1027,7 @@ impl Wallet {
 			return status == ServiceStatus::Running
 				|| status == ServiceStatus::Bootstrapped
 				|| status == ServiceStatus::Degraded
-				|| status == ServiceStatus::Recovering;
+				|| status == ServiceStatus::DegradedUnreachable;
 		}
 		false
 	}
@@ -1032,7 +1036,9 @@ impl Wallet {
 	pub fn is_tor_listener_starting(&self) -> bool {
 		if let Some(service_name) = self.onion_address() {
 			let status = onion_service_status(service_name);
-			return status == ServiceStatus::Starting;
+			return self.tor_starting.load(Ordering::Relaxed)
+				|| status == ServiceStatus::Starting
+				|| status == ServiceStatus::Recovering;
 		}
 		false
 	}
@@ -2156,7 +2162,9 @@ fn handle_task(w: &Wallet, t: WalletTask) {
 			}
 		},
 		WalletTask::StartTor => {
+			w.tor_starting.store(true, Ordering::Relaxed);
 			w.start_tor_listener();
+			w.tor_starting.store(false, Ordering::Relaxed);
 		}
 	};
 }
@@ -2430,12 +2438,6 @@ fn start_api_server(wallet: &Wallet) -> Result<(ApiServer, u16), Error> {
 			Err(_) => false,
 		};
 	});
-	debug!(
-		"free port {} start API on {}:{}",
-		free_port.unwrap(),
-		host,
-		port
-	);
 	if free_port.is_none() {
 		let err_msg = "Can not find free wallet API port".to_string();
 		return Err(Error::GenericError(err_msg));

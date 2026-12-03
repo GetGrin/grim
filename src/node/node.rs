@@ -575,6 +575,7 @@ impl Node {
 				}
 			}
 			SyncStatus::Shutdown => t!("sync_status.shutdown"),
+			SyncStatus::TxHashsetCompleteStateValidation => t!("sync_status.tx_hashset_setup"),
 		};
 		sync_status.into()
 	}
