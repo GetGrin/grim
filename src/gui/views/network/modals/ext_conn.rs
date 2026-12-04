@@ -128,11 +128,7 @@ impl ExternalConnectionModal {
 			let error = Url::parse(url.trim()).is_err();
 			m.url_error = error;
 			if !error {
-				let username = if m.secret_edit.is_empty() {
-					Some("grin".to_string())
-				} else {
-					Some(m.secret_edit.clone())
-				};
+				let username = Some("grin".to_string());
 				let secret = if m.secret_edit.is_empty() {
 					None
 				} else {
