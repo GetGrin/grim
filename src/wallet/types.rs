@@ -317,7 +317,7 @@ impl WalletTx {
 		false
 	}
 
-	/// Check if transaction can be cancelled.
+	/// Check if transaction can be canceled.
 	pub fn can_cancel(&self) -> bool {
 		!self.cancelling()
 			&& !self.data.confirmed
@@ -351,6 +351,7 @@ impl WalletTx {
 				&& !self.sending_tor()
 				&& !self.broadcasting()
 				&& wallet.is_tor_listener_running()
+				&& wallet.is_tor_listener_publishing()
 				&& self.receiver.is_some()
 		}
 	}
@@ -430,4 +431,6 @@ pub enum WalletTask {
 	Delete(u32),
 	/// Start Tor service.
 	StartTor,
+	/// Stop Tor service.
+	StopTor,
 }

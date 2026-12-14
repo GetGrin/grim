@@ -119,8 +119,10 @@ pub struct Wallet {
 	/// Running wallet foreign API server and port.
 	foreign_api_server: Arc<RwLock<Option<(ApiServer, u16)>>>,
 
-	/// Flag to check if wallet files are moving.
+	/// Flag to check if Tor is starting.
 	tor_starting: Arc<AtomicBool>,
+	/// Flag to check if Tor is stopping.
+	tor_stopping: Arc<AtomicBool>,
 
 	/// Flag to check if wallet repairing and restoring missing outputs is needed.
 	repair_needed: Arc<AtomicBool>,
@@ -184,6 +186,7 @@ impl Wallet {
 			deleted: Arc::new(AtomicBool::new(false)),
 			foreign_api_server: Arc::new(RwLock::new(None)),
 			tor_starting: Arc::new(AtomicBool::new(false)),
+			tor_stopping: Arc::new(AtomicBool::new(false)),
 			repair_needed: Arc::new(AtomicBool::new(false)),
 			repair_progress: Arc::new(AtomicU8::new(0)),
 			files_moving: Arc::new(AtomicBool::new(false)),
@@ -827,7 +830,7 @@ impl Wallet {
 	/// Set active account from provided label.
 	pub fn set_active_account(&self, label: &String) -> Result<(), Error> {
 		// Stop service from previous account.
-		self.stop_tor_listener();
+		self.task(WalletTask::StopTor);
 
 		// Set new active account.
 		let r_inst = self.instance.as_ref().read();
@@ -1061,6 +1064,11 @@ impl Wallet {
 			}
 		}
 		false
+	}
+
+	/// Check if Tor listener is stopping.
+	pub fn is_tor_listener_stopping(&self) -> bool {
+		self.tor_stopping.load(Ordering::Relaxed)
 	}
 
 	/// Check if Slatepack message is opening.
@@ -2041,7 +2049,10 @@ fn handle_task(w: &Wallet, t: WalletTask) {
 					let tx = w.retrieve_tx_by_id(None, Some(s.id));
 					if let Some(tx) = tx {
 						if let Some(addr) = r {
-							if TorAppConfig::get_proxy().is_some() || w.is_tor_listener_running() {
+							if TorAppConfig::get_proxy().is_some()
+								|| w.is_tor_listener_running()
+								|| w.is_tor_listener_publishing()
+							{
 								w.send_creating.store(false, Ordering::Relaxed);
 								send_tor(tx, &s, addr);
 								return;
@@ -2162,9 +2173,17 @@ fn handle_task(w: &Wallet, t: WalletTask) {
 			}
 		},
 		WalletTask::StartTor => {
+			while w.is_tor_listener_stopping() {
+				thread::sleep(Duration::from_millis(100));
+			}
 			w.tor_starting.store(true, Ordering::Relaxed);
 			w.start_tor_listener();
 			w.tor_starting.store(false, Ordering::Relaxed);
+		}
+		WalletTask::StopTor => {
+			w.tor_stopping.store(true, Ordering::Relaxed);
+			w.stop_tor_listener();
+			w.tor_stopping.store(false, Ordering::Relaxed);
 		}
 	};
 }

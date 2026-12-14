@@ -72,7 +72,7 @@ impl WalletTransportSettingsContent {
 						|| wallet.is_tor_listener_starting()
 						|| wallet.is_tor_listener_publishing()
 					{
-						wallet.stop_tor_listener();
+						wallet.task(WalletTask::StopTor);
 						if TorAppConfig::get_proxy().is_none() {
 							wallet.task(WalletTask::StartTor);
 						}

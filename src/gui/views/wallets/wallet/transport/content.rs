@@ -145,14 +145,14 @@ impl WalletTransportContent {
 				});
 
 				// Draw button to enable/disable Tor listener for current wallet.
-				if wallet.foreign_api_port().is_some() {
+				if wallet.foreign_api_port().is_some() && !wallet.is_tor_listener_stopping() {
 					if wallet.is_tor_listener_running()
 						|| wallet.is_tor_listener_starting()
 						|| wallet.is_tor_listener_publishing()
 					{
 						let r = CornerRadius::default();
 						View::item_button(ui, r, POWER, Some(Colors::red()), || {
-							wallet.stop_tor_listener();
+							wallet.task(WalletTask::StopTor);
 						});
 					} else {
 						let r = CornerRadius::default();
@@ -198,7 +198,9 @@ impl WalletTransportContent {
 							);
 							ui.add_space(1.0);
 
-							let (icon, text) = if is_starting {
+							let (icon, text) = if wallet.is_tor_listener_stopping() {
+								(DOTS_THREE_CIRCLE, t!("transport.disconnecting"))
+							} else if is_starting {
 								(DOTS_THREE_CIRCLE, t!("transport.connecting"))
 							} else if has_error {
 								(WARNING_CIRCLE, t!("transport.conn_error"))
