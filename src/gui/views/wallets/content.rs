@@ -317,6 +317,7 @@ impl ContentContainer for WalletsContent {
 										c.ui(ui, cb);
 									});
 								});
+								ui.add_space(View::get_bottom_inset());
 							});
 					}
 				} else if self.creating_wallet() {

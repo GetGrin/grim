@@ -133,6 +133,7 @@ impl NetworkContent {
 											},
 										);
 									});
+									ui.add_space(View::get_bottom_inset());
 								});
 						} else if self.node_tab_content.get_type() != NodeTabType::Settings {
 							View::max_width_ui(ui, Content::SIDE_PANEL_WIDTH * 1.3, |ui| {
@@ -142,7 +143,8 @@ impl NetworkContent {
 								} else if !Node::is_running() {
 									disabled_node_ui(ui);
 								} else if Node::get_stats().is_none()
-									|| Node::is_restarting() || Node::is_stopping()
+									|| Node::is_restarting()
+									|| Node::is_stopping()
 								{
 									NetworkContent::loading_ui(ui, None::<String>);
 								} else {
