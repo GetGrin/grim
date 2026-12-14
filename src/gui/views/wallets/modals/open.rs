@@ -25,14 +25,17 @@ pub struct OpenWalletModal {
 	pass_edit: String,
 	/// Flag to check if wrong password was entered.
 	wrong_pass: bool,
+	/// Data to pass to wallet after opening.
+	data: Option<String>,
 }
 
 impl OpenWalletModal {
 	/// Create new content instance.
-	pub fn new() -> Self {
+	pub fn new(data: Option<String>) -> Self {
 		Self {
 			pass_edit: "".to_string(),
 			wrong_pass: false,
+			data,
 		}
 	}
 	/// Draw [`Modal`] content.
@@ -41,7 +44,7 @@ impl OpenWalletModal {
 		ui: &mut egui::Ui,
 		modal: &Modal,
 		cb: &dyn PlatformCallbacks,
-		mut on_continue: impl FnMut(ZeroingString) -> bool,
+		mut on_continue: impl FnMut(ZeroingString, Option<String>) -> bool,
 	) {
 		// Callback for button to continue.
 		let mut on_continue = |m: &mut OpenWalletModal| {
@@ -49,7 +52,7 @@ impl OpenWalletModal {
 			if pass.is_empty() {
 				return;
 			}
-			m.wrong_pass = !on_continue(ZeroingString::from(pass));
+			m.wrong_pass = !on_continue(ZeroingString::from(pass), m.data.clone());
 			if !m.wrong_pass {
 				m.pass_edit = "".to_string();
 				Modal::close();

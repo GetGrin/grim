@@ -90,7 +90,7 @@ impl Default for WalletsContent {
 		Self {
 			wallets: WalletList::default(),
 			wallet_selection_content: WalletListModal::new(None, None, true),
-			open_wallet_content: OpenWalletModal::new(),
+			open_wallet_content: OpenWalletModal::new(None),
 			add_wallet_modal_content: AddWalletModal::default(),
 			wallet_settings_content: WalletSettingsModal::new(ConnectionMethod::Integrated),
 			wallet_content: WalletContent::default(),
@@ -125,10 +125,15 @@ impl ContentContainer for WalletsContent {
 					});
 			}
 			OPEN_WALLET_MODAL => {
-				self.open_wallet_content.ui(ui, modal, cb, |pass| {
+				self.open_wallet_content.ui(ui, modal, cb, |pass, data| {
 					if let Some(w) = self.wallets.selected().as_ref() {
 						return match w.open(pass) {
-							Ok(_) => true,
+							Ok(_) => {
+								if let Some(data) = data {
+									w.task(WalletTask::OpenMessage(data));
+								}
+								true
+							}
 							Err(_) => false,
 						};
 					}
@@ -815,8 +820,8 @@ impl WalletsContent {
 
 	/// Show [`Modal`] to select and open wallet.
 	fn show_opening_modal(&mut self, w: &Wallet, data: Option<String>, cb: &dyn PlatformCallbacks) {
-		self.select_wallet(w, data, cb);
-		self.open_wallet_content = OpenWalletModal::new();
+		self.select_wallet(w, data.clone(), cb);
+		self.open_wallet_content = OpenWalletModal::new(data);
 		Modal::new(OPEN_WALLET_MODAL)
 			.position(ModalPosition::CenterTop)
 			.title(t!("wallets.open"))
@@ -826,8 +831,10 @@ impl WalletsContent {
 	/// Select wallet to make some actions on it.
 	fn select_wallet(&mut self, w: &Wallet, data: Option<String>, cb: &dyn PlatformCallbacks) {
 		self.wallet_content.back(cb);
-		if let Some(data) = data {
-			w.task(WalletTask::OpenMessage(data));
+		if w.is_open() {
+			if let Some(data) = data {
+				w.task(WalletTask::OpenMessage(data));
+			}
 		}
 		self.wallets.select(Some(w.get_config().id));
 	}
