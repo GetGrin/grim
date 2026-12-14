@@ -3,14 +3,14 @@ plugins {
 }
 
 android {
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion '30.0.16248370'
-    buildToolsVersion = '36.1.0'
+    buildToolsVersion = '37.0.0'
 
     defaultConfig {
         applicationId "mw.gri.android"
         minSdk 24
-        targetSdk 36
+        targetSdk 37
         versionCode 5
         versionName "0.3.8"
     }
@@ -68,45 +68,51 @@ android {
         }
     }
 
-    applicationVariants.all { variant ->
-        def flavor = variant.productFlavors[0].name
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 
-        if (flavor == "ci") {
-            repositories {
-                maven {
-                    credentials {
-                        username "$mavenUser"
-                        password "$mavenPassword"
+    androidComponents {
+        beforeVariants(selector().all()) { variantBuilder ->
+            if (variantBuilder.flavorName.contains("ci")) {
+                repositories {
+                    maven {
+                        credentials {
+                            username "$mavenUser"
+                            password "$mavenPassword"
+                        }
+                        url "$mavenHost/repository/maven-central/"
+                        allowInsecureProtocol = true
                     }
-                    url "$mavenHost/repository/maven-central/"
-                    allowInsecureProtocol = true
-                }
-                maven {
-                    credentials {
-                        username "$mavenUser"
-                        password "$mavenPassword"
+                    maven {
+                        credentials {
+                            username "$mavenUser"
+                            password "$mavenPassword"
+                        }
+                        url "$mavenHost/repository/google-android-maven/"
+                        allowInsecureProtocol = true
                     }
-                    url "$mavenHost/repository/google-android-maven/"
-                    allowInsecureProtocol = true
                 }
-            }
-        } else if (flavor == "local") {
-            repositories {
-                google()
-                mavenCentral()
+            } else if (variantBuilder.flavorName.contains("local")) {
+                repositories {
+                    google()
+                    mavenCentral()
+                }
             }
         }
     }
 }
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
 
     // To use the Games Activity library
     implementation "androidx.games:games-activity:2.0.2"
 
     // Android Camera
-    implementation 'androidx.camera:camera-core:1.5.2'
-    implementation 'androidx.camera:camera-camera2:1.5.2'
-    implementation 'androidx.camera:camera-lifecycle:1.5.2'
+    implementation 'androidx.camera:camera-core:1.7.0'
+    implementation 'androidx.camera:camera-camera2:1.7.0'
+    implementation 'androidx.camera:camera-lifecycle:1.7.0'
 }

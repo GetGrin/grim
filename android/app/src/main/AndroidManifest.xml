@@ -5,13 +5,12 @@
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:ignore="ForegroundServicesPolicy" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:ignore="ScopedStorage"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage"/>
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage"/>
 
     <application
         android:hardwareAccelerated="true"
@@ -22,7 +21,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.Main"
         android:enableOnBackInvokedCallback="false"
-        android:extractNativeLibs="true"
         tools:ignore="UnusedAttribute">
 
         <receiver android:name=".NotificationActionsReceiver"/>
@@ -48,14 +46,23 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <intent-filter android:scheme="http" tools:ignore="AppLinkUrlError">
-                <action android:name="android.intent.action.SEND" />
+            <intent-filter android:scheme="file" tools:ignore="AppLinkUrlError">
                 <action android:name="android.intent.action.VIEW" />
-
+                <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <category android:name="android.intent.category.OPENABLE" />
+
+                <data android:host="*" />
                 <data android:mimeType="text/*" />
-                <data android:mimeType="application/*" />
+                <data android:mimeType="application/slatepack" />
+                <data android:mimeType="application/octet-stream" />
+
+                <data android:pathSuffix=".slatepack" />
                 <data android:pathPattern=".*\\.slatepack" />
+                <data android:pathPattern=".*\\..*\\.slatepack" />
+                <data android:pathPattern=".*\\..*\\..*\\.slatepack" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.slatepack" />
             </intent-filter>
 
             <meta-data android:name="android.app.lib_name" android:value="grim" />

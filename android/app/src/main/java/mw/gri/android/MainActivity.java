@@ -9,7 +9,6 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.*;
 import android.os.Process;
-import android.provider.Settings;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
@@ -68,7 +67,6 @@ public class MainActivity extends GameActivity {
     private boolean mUseBackCamera = true;
 
     private ActivityResultLauncher<Intent> mFilePickResult = null;
-    private ActivityResultLauncher<Intent> mOpenFilePermissionsResult = null;
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override
@@ -100,19 +98,6 @@ public class MainActivity extends GameActivity {
         // Register receiver to finish activity from the BackgroundService.
         ContextCompat.registerReceiver(this, mBroadcastReceiver, new IntentFilter(STOP_APP_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED);
 
-        // Register associated file opening result.
-        mOpenFilePermissionsResult = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                    if (Build.VERSION.SDK_INT >= 30) {
-                        if (Environment.isExternalStorageManager()) {
-                            onFile();
-                        }
-                    } else if (result.getResultCode() == RESULT_OK) {
-                        onFile();
-                    }
-                }
-        );
         // Register file pick result.
         mFilePickResult = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -218,13 +203,6 @@ public class MainActivity extends GameActivity {
         Uri data = getIntent().getData();
         if (data == null) {
             return;
-        }
-        if (Build.VERSION.SDK_INT >= 30) {
-            if (!Environment.isExternalStorageManager()) {
-                Intent i = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
-                mOpenFilePermissionsResult.launch(i);
-                return;
-            }
         }
         try {
             ParcelFileDescriptor parcelFile = getContentResolver().openFileDescriptor(data, "r");
@@ -501,7 +479,7 @@ public class MainActivity extends GameActivity {
     public void shareData(String path) {
         File file = new File(path);
         Uri uri = FileProvider.getUriForFile(this, "mw.gri.android.fileprovider", file);
-        Intent intent = new Intent(Intent.ACTION_SEND);
+        Intent intent = new Intent(Intent.ACTION_SEND).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         intent.putExtra(Intent.EXTRA_STREAM, uri);
         intent.setType("text/*");
         startActivity(Intent.createChooser(intent, "Share data"));
@@ -516,7 +494,7 @@ public class MainActivity extends GameActivity {
     // Called from native code to pick the file.
     public void pickFile() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-        intent.setType("text/*");
+        intent.setType("*/*");
         try {
             mFilePickResult.launch(Intent.createChooser(intent, "Pick file"));
         } catch (android.content.ActivityNotFoundException ex) {
